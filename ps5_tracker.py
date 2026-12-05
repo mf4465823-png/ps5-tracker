@@ -34,7 +34,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-STATE_FILE = HERE / "ps5_tracker_state.json"
+STATE_FILE = Path(os.environ.get("PS5_STATE_FILE") or HERE / "ps5_tracker_state.json")
 ENV_FILE = HERE / "ps5_tracker.env"
 
 # Every PS5 console / bundle / refurbished product ID on PlayStation Direct BE
@@ -63,6 +63,51 @@ PSD001-PSDE00356_47-RECERTIFIE3YQNSE
 """.split()
 
 PDP_URL = "https://www.playstation.com/api/pdp-redirect/?locale=nl-be&id={}"
+
+# Direct page for each product (tried first; the redirect link above is the backup).
+PRODUCT_URLS = {
+    "PSD001-PSDE01835_51-PS5ASTROBO5LQOTE":
+        "https://www.playstation.com/nl-be/ps5/ghost-of-yotei-limited-edition-bundle-black/product/astro-bot-bundle/",
+    "PSD001-PSDE01835_51-PS5CONSOLEDECL5E":
+        "https://www.playstation.com/nl-be/ps5/ghost-of-yotei-limited-edition-bundle-black/product/playstation-5-console-model-group-slim/",
+    "PSD001-PSDE01835_51-PS5GOYGOLDYZWIJE":
+        "https://www.playstation.com/nl-be/ps5/ghost-of-yotei-limited-edition-bundle-black/product/ghost-of-yotei-limited-edition-bundle-gold/",
+    "PSD001-PSDE01929_59-PS5CONSOLETAPQ3E":
+        "https://www.playstation.com/nl-be/ps5/1-tb-disc/product/two-dualsense-wireless-controllers-bundle/",
+    "PSD001-PSDE01916_79-PS5DIGITALSLOSSE":
+        "https://www.playstation.com/nl-be/ps5/digital-edition-825-gb/product/marvels-wolverine-battle-yellow-limited-edition-bundle/",
+    "PSD001-PSDE01835_51-PS5COD6BASNQZJTE":
+        "https://www.playstation.com/nl-be/ps5/ghost-of-yotei-limited-edition-bundle-black/product/call-of-duty-black-ops-6-bundle/",
+    "PSD001-PSDE00233_59-PS5GRADEDCLIZSLE":
+        "https://www.playstation.com/nl-be/ps5/certified-refurbished-ps5-slim/product/PSD001-PSDE00233_59-PS5GRADEDCLIZSLE/",
+    "PSD001-PSDE01929_59-PS5CONSOLEKOMN4E":
+        "https://www.playstation.com/nl-be/ps5/1-tb-disc/product/ea-sports-fc-26-bundle/",
+    "PSD001-PSDE01835_51-PS5FORTNIT3TFSFE":
+        "https://www.playstation.com/nl-be/ps5/ghost-of-yotei-limited-edition-bundle-black/product/fortnite-cobalt-star-bundle/",
+    "PSD001-PSDE01929_59-PS5CONSOLEHB2OYE":
+        "https://www.playstation.com/nl-be/ps5/1-tb-disc/product/PSD001-PSDE01929_59-PS5CONSOLEHB2OYE/",
+    "PSD001-PSDE01929_59-PS5CONSOLETBMPGE":
+        "https://www.playstation.com/nl-be/ps5/1-tb-disc/product/fortnite-flowering-chaos-bundle/",
+    "PSD001-PSDE01840_63-PS5GRADEDCEC7XZE":
+        "https://www.playstation.com/nl-be/ps5/certified-refurbished/product/PSD001-PSDE01840_63-PS5GRADEDCEC7XZE/",
+    "PSD001-PSDE01834_87-PS5DIGITAL2B3XVE":
+        "https://www.playstation.com/nl-be/ps5/playstation-digital-edition-console-model-group-slim/product/30th-anniversary-limited-edition-bundle/",
+    "PSD001-PSDE01916_79-PS5DIGITALKKBAEE":
+        "https://www.playstation.com/nl-be/ps5/digital-edition-825-gb/product/PSD001-PSDE01916_79-PS5DIGITALKKBAEE/",
+    "PSD001-PSDE00234_23-PS5GRADEDDMBTOTE":
+        "https://www.playstation.com/nl-be/ps5/certified-refurbished-ps5-slim-digital-edition/product/PSD001-PSDE00234_23-PS5GRADEDDMBTOTE/",
+    "PSD001-PSDE00356_47-RECERTIFIE3YQNSE":
+        "https://www.playstation.com/nl-be/ps5/certified-refurbished-playstation-5-pro-console/product/PSD001-PSDE00356_47-RECERTIFIE3YQNSE/",
+    "PSD001-PSDE01835_51-PS5CONSOLEXQCDWE":
+        "https://www.playstation.com/nl-be/ps5/ghost-of-yotei-limited-edition-bundle-black/product/playstation-5-console-two-dualsense-wireless-controllers-bundle/",
+    "PSD001-PSDE01834_87-PS5DIGITALBHM35E":
+        "https://www.playstation.com/nl-be/ps5/playstation-digital-edition-console-model-group-slim/product/playstation-5-digital-edition-two-dualsense-wireless-controllers-bundle/",
+    "PSD001-PSDE01847_03-PS5PROBASEB2ZIVE":
+        "https://www.playstation.com/nl-be/ps5/playstation-5-pro-console/product/PSD001-PSDE01847_03-PS5PROBASEB2ZIVE/",
+    "PSD001-PSDE01835_51-PS5PSPLUSSC2SDGE":
+        "https://www.playstation.com/nl-be/ps5/ghost-of-yotei-limited-edition-bundle-black/product/PSD001-PSDE01835_51-PS5PSPLUSSC2SDGE/",
+}
+
 
 SOLD_OUT_PHRASES = ["op dit moment uitverkocht"]
 SOLD_OUT_SCHEMA = ("OutOfStock", "SoldOut", "Discontinued")
@@ -100,6 +145,12 @@ def fetch(url, timeout=25):
         "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "nl-BE,nl;q=0.9,en;q=0.5",
         "Accept-Encoding": "gzip",
+        "Cache-Control": "no-cache",
+        "Upgrade-Insecure-Requests": "1",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "none",
+        "Sec-Fetch-User": "?1",
     })
     with urllib.request.urlopen(req, timeout=timeout,
                                 context=ssl.create_default_context()) as r:
@@ -179,11 +230,25 @@ def price_ok(item):
     return not cap or p <= cap
 
 
+def fetch_product(fetcher, pid):
+    """Direct product page first; if that fails, the redirect link."""
+    direct = PRODUCT_URLS.get(pid)
+    if direct:
+        try:
+            return fetcher(direct), direct
+        except (urllib.error.URLError, OSError):
+            pass
+    url = PDP_URL.format(pid)
+    return fetcher(url), url
+
+
 def check_all(fetcher=fetch, pause=True):
     items, errors = [], []
     for pid in PRODUCT_IDS:
         try:
-            it = read_product_page(fetcher(PDP_URL.format(pid)), pid)
+            page, url = fetch_product(fetcher, pid)
+            it = read_product_page(page, pid)
+            it["url"] = url
             it["buyable"] = it["in_stock"] and price_ok(it)
             items.append(it)
         except (urllib.error.URLError, OSError, RuntimeError, ValueError) as e:
@@ -202,6 +267,7 @@ def load_state():
 
 
 def save_state(state):
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(json.dumps(state, indent=1), encoding="utf-8")
 
 
@@ -298,6 +364,23 @@ def run_once(cfg):
     log(f"checked {len(items)} products, {n_in} available, {len(errors)} unreadable")
     for pid, e in errors[:3]:
         log(f"  could not read {pid}: {e}")
+
+    # Health: if NOTHING could be read several runs in a row, say so once.
+    health = state.get("_health", {"fails": 0, "warned": False})
+    if items:
+        if health.get("warned"):
+            notify(cfg, "PS5 tracker works again", "PlayStation Direct is readable again.")
+        health = {"fails": 0, "warned": False}
+    else:
+        health["fails"] = health.get("fails", 0) + 1
+        if health["fails"] >= 3 and not health.get("warned"):
+            if notify(cfg, "PS5 tracker cannot reach PlayStation",
+                      "3 checks in a row failed (blocked or site changed). "
+                      "You will NOT get restock alerts until this is fixed. "
+                      f"Last error: {errors[0][1][:150] if errors else 'unknown'}"):
+                health["warned"] = True
+    state["_health"] = health
+
     alerts = new_alerts(items, state)
     save_state(state)
     if alerts:
