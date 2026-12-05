@@ -1,0 +1,34 @@
+name: PS5 tracker
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: ps5
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore memory of what was already alerted
+        uses: actions/cache/restore@v4
+        with:
+          path: state/ps5_tracker_state.json
+          key: ps5-state-${{ github.run_id }}
+          restore-keys: ps5-state-
+      - name: Check PlayStation Direct
+        run: python ps5_tracker.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PS5_STATE_FILE: state/ps5_tracker_state.json
+      - name: Save memory
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state/ps5_tracker_state.json
+          key: ps5-state-${{ github.run_id }}
